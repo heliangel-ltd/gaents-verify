@@ -1,0 +1,18 @@
+[project]
+name = "gaents-verify"
+version = "0.4.1"
+description = "Check that a gaents signed proof is ours and unaltered, and check the published totals"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["cryptography>=41"]
+
+[project.scripts]
+gaents-verify = "gaents_verify.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["gaents_verify"]

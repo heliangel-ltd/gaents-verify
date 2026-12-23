@@ -1,0 +1,35 @@
+{
+ "api_base_url": "https://api.example.invalid/v1",
+ "batches": {
+  "count": 4,
+  "roots": [
+   {
+    "batch_hex": "69b3e48dcf07505f315b04163f100400",
+    "root": "3eaf744184152067412c6d4b77a7a944aac4d8aa2b0040615c84938637fc105b"
+   },
+   {
+    "batch_hex": "4bb24efc9641afc5ded1ca77eabb6e2f",
+    "root": "e68c0c7fd6679886dc58b4328935fa03ded45882df2fa5a851d2ab3a94c9230f"
+   },
+   {
+    "batch_hex": "01a26945fef466e939af0d553568a855",
+    "root": "68bb846baa4698e9ad181fcf02ba618da7a8f3d425a8aa4db826e40fb2c4a58b"
+   },
+   {
+    "batch_hex": "b857d312a33361fe5dd1ef90f45328d4",
+    "root": "61e7807c68016229ed56e6b9ef380a0c1e7bb8ed9f6a972a1a52b9111c7f04ec"
+   }
+  ],
+  "sealed_up_to_ts": 1800000200.0
+ },
+ "computed_at": "2027-01-15T08:00:00Z",
+ "format": "gaents.totals.v1",
+ "signing_pubkey": "J0DbqgICcE2-L0VTw5nvFmu6H5Qo0hHdRcrKldjQUCc",
+ "stats": {
+  "head_hash": "673a2fd9d2a964d44c8734b6e405ba9f74d088f726a4aceed1e3c87ee348df60",
+  "ledger_rows": 6,
+  "ledger_sum_micro_usd": 0,
+  "txns": 3,
+  "unbalanced_txns": 0
+ }
+}

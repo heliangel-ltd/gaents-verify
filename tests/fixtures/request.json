@@ -1,0 +1,9 @@
+{
+ "messages": [
+  {
+   "content": "Say OK.",
+   "role": "user"
+  }
+ ],
+ "model": "example/model"
+}

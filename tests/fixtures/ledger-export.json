@@ -1,0 +1,65 @@
+{
+ "chain_tag": "example.ledger.v1",
+ "head_hash": "673a2fd9d2a964d44c8734b6e405ba9f74d088f726a4aceed1e3c87ee348df60",
+ "ledger": [
+  {
+   "agent": "acct-1",
+   "delta_micro": 100000,
+   "entry_id": "e1",
+   "kind": "transfer",
+   "ref": null,
+   "ts": 1800000001.0,
+   "txn_id": "t1"
+  },
+  {
+   "agent": "acct-3",
+   "delta_micro": -100000,
+   "entry_id": "e2",
+   "kind": "transfer",
+   "ref": null,
+   "ts": 1800000002.0,
+   "txn_id": "t1"
+  },
+  {
+   "agent": "acct-2",
+   "delta_micro": 50000,
+   "entry_id": "e3",
+   "kind": "transfer",
+   "ref": null,
+   "ts": 1800000003.0,
+   "txn_id": "t2"
+  },
+  {
+   "agent": "acct-3",
+   "delta_micro": -50000,
+   "entry_id": "e4",
+   "kind": "transfer",
+   "ref": null,
+   "ts": 1800000004.0,
+   "txn_id": "t2"
+  },
+  {
+   "agent": "acct-3",
+   "delta_micro": 93,
+   "entry_id": "e5",
+   "kind": "transfer",
+   "ref": null,
+   "ts": 1800000005.0,
+   "txn_id": "t3"
+  },
+  {
+   "agent": "acct-1",
+   "delta_micro": -93,
+   "entry_id": "e6",
+   "kind": "transfer",
+   "ref": null,
+   "ts": 1800000006.0,
+   "txn_id": "t3"
+  }
+ ],
+ "totals": {
+  "rows": 6,
+  "sum_micro": 0,
+  "txns": 3
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "batch": {
+  "batch_hex": "4bb24efc9641afc5ded1ca77eabb6e2f",
+  "clone_id": "example",
+  "first_proof": "de5630a04745a9008e91081443cebebb",
+  "last_proof": "c0eb6ca0fa5de80dc52f71371a48e085",
+  "merkle_root": "e68c0c7fd6679886dc58b4328935fa03ded45882df2fa5a851d2ab3a94c9230f",
+  "n_proofs": 5,
+  "sig": "1LpZK-ETyKuRnYsLsefqjyU4bry1yq_ES5vIFZZO8xJCu9frIaLRqIQVL14eEagwyJ6GoaMGolN5KoBP4XRiDw",
+  "ts": 1800000100.5
+ },
+ "merkle_path": [
+  [
+   "d5c56796bd10b1e8dd29d6a30a8cd291abeed19142f94b97baeb94d15e6df36a",
+   "R"
+  ],
+  [
+   "5b0984768b6a8e57df60d4b51f36db69ddf73b4521a92ee31f1bcf24848b7d7e",
+   "R"
+  ],
+  [
+   "fd7e527b25a12a9217a11edb56a274158434aa009d4591d4bea2bcb38e9f7e20",
+   "L"
+  ]
+ ],
+ "proof": {
+  "attempts_json": "{\"attempts\": 1}",
+  "caller": "0f85c2504069f24d",
+  "clone_id": "example",
+  "completion_tokens": 3,
+  "cost_source": "hidden",
+  "http_status": 200,
+  "input_sha256": "f3e0792e105e2bfe88e7b3bab5097b93a59a8c5b239fe3c6f87a8d0f72ab9032",
+  "latency_ms": 904.5,
+  "listing": "/v1/chat/completions",
+  "listing_hex": "0fc4dfc4feb3b154",
+  "method_hex": "0fc4dfc4feb3b154",
+  "model_reported": "example/model",
+  "model_requested": "example/model",
+  "modelled_cost_usd": null,
+  "output_sha256": "a2ec8adac7fd24b4b7a8edd89d06990579f6123f5724a14b47ee4bddfb2ba572",
+  "price_charged_usd": 4e-06,
+  "private_commitment": "9764a6aa356ec535c907d0b4ee293e6f2301f44fad41d583fd6b9fb536be08fc",
+  "prompt_tokens": 16,
+  "proof_hex": "c0eb6ca0fa5de80dc52f71371a48e085",
+  "provider": "example",
+  "provider_cost_usd": null,
+  "quote_id": "q_65c91827c14f0230f9c5c1473be1b909",
+  "seller": "example-seller",
+  "sig": "6YGkyJYK0DC0_M04ygHFD8CqhK0L0bcMU7pxQNMbcWsi3ivnt6p-VWV_P8-bEfL2p-rxwV_i1KFtrE6VvUfHCg",
+  "status": "ok",
+  "ts": 1800000004.25
+ },
+ "pubkey": "J0DbqgICcE2-L0VTw5nvFmu6H5Qo0hHdRcrKldjQUCc",
+ "verify": {
+  "note": "the server's own opinion; gaents-verify ignores this field",
+  "ok": true
+ }
+}

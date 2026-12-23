@@ -1,0 +1,7 @@
+# Secret scan settings: gitleaks' default rules, plus one allowed value.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The PUBLIC key of the throwaway test key in tests/make_fixtures.py (derived from a published seed; not a secret)"
+regexes = ['''J0DbqgICcE2-L0VTw5nvFmu6H5Qo0hHdRcrKldjQUCc''']

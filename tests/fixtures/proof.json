@@ -1,0 +1,37 @@
+{
+ "batch": null,
+ "merkle_path": null,
+ "proof": {
+  "attempts_json": "{\"attempts\": 1}",
+  "caller": "0f85c2504069f24d",
+  "clone_id": "example",
+  "completion_tokens": 3,
+  "cost_source": "hidden",
+  "http_status": 200,
+  "input_sha256": "9643e15ddc0c9b6caae830bd26c8b8ba41483ccdc6581130cf38a847d705f129",
+  "latency_ms": 902.5,
+  "listing": "/v1/chat/completions",
+  "listing_hex": "0fc4dfc4feb3b154",
+  "method_hex": "0fc4dfc4feb3b154",
+  "model_reported": "example/model",
+  "model_requested": "example/model",
+  "modelled_cost_usd": null,
+  "output_sha256": "7dbcdad9fdc409f4ca5f3a8e0dfa1e4fdf5adf4d3a8f86b46bc4088bcc239ae1",
+  "price_charged_usd": 4e-06,
+  "private_commitment": "8e2371be01bdad7f29d8558a280b1f444bdda77d9fb6e3e4e5f1030c76ece6e7",
+  "prompt_tokens": 14,
+  "proof_hex": "1d05a9f3cc890b57afb545caf1f44b62",
+  "provider": "example",
+  "provider_cost_usd": null,
+  "quote_id": "q_7c39846268ca047bc5080e260debc426",
+  "seller": "example-seller",
+  "sig": "TLRO46j_1_pc6RBoFb_MSk0FdEnaWB-x7h2dWmvADFkqOLSfNbyZqz7IWqTdvOUzrU-IBOk2qqkI8ROyIAOZDg",
+  "status": "ok",
+  "ts": 1800000002.25
+ },
+ "pubkey": "J0DbqgICcE2-L0VTw5nvFmu6H5Qo0hHdRcrKldjQUCc",
+ "verify": {
+  "note": "the server's own opinion; gaents-verify ignores this field",
+  "ok": true
+ }
+}

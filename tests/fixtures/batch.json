@@ -1,0 +1,26 @@
+{
+ "batch": {
+  "batch_hex": "4bb24efc9641afc5ded1ca77eabb6e2f",
+  "clone_id": "example",
+  "first_proof": "de5630a04745a9008e91081443cebebb",
+  "last_proof": "c0eb6ca0fa5de80dc52f71371a48e085",
+  "merkle_root": "e68c0c7fd6679886dc58b4328935fa03ded45882df2fa5a851d2ab3a94c9230f",
+  "n_proofs": 5,
+  "sig": "1LpZK-ETyKuRnYsLsefqjyU4bry1yq_ES5vIFZZO8xJCu9frIaLRqIQVL14eEagwyJ6GoaMGolN5KoBP4XRiDw",
+  "ts": 1800000100.5
+ },
+ "merkle_path": [
+  [
+   "f9deaa2133aa4d74a2f8134dbfdb04a75a697b3992508131283bf9c5c4ce973e",
+   "R"
+  ],
+  [
+   "82505c959df289c8500a3efd1cac201650d8c22f7f195c2402f09caf7db22eb8",
+   "L"
+  ],
+  [
+   "66718043faf4f642c31a70b14323c0fcd127a0c240759a2077cd0687acb0abe3",
+   "R"
+  ]
+ ]
+}
