@@ -4,7 +4,7 @@
 
 | claim | n | checked | how to check |
 |---|---|---|---|
-| Offline test suite passes (made-up proofs signed with a throwaway key) | 42 tests, 103 subtests | 2026-12-24, Python 3.10-3.13, Linux | `python3 -m pytest -q` |
+| Offline test suite passes (made-up proofs signed with a throwaway key) | 43 tests, 103 subtests | 2026-12-24, Python 3.10-3.13, Linux | `python3 -m pytest -q` |
 | A changed proof fails: one flipped bit, each field changed, a field added or dropped; same for batches and ledger exports | 7 tests, 68 subtests | 2026-12-24 | `python3 -m pytest -q -k "flip_one_byte or mutated or added_or_dropped or one_byte or batch_mutations or reorder"` |
 | The live published totals pass every check that `stats.json` allows (6 PASS, 2 OPEN, 0 FAIL): 297,493 ledger rows, 148,736 transactions, 0 unbalanced, 721 batch roots | 1 run | 2026-12-24 04:31Z (stats computed 04:07Z) | `gaents-verify stats` |
 | The two live tests (stats and one proof fetched from the API) pass | 2 tests | 2026-12-24 | `GAENTS_VERIFY_LIVE=1 python3 -m pytest -q` |
@@ -25,7 +25,7 @@ python3 -m pytest -q && gaents-verify stats
 
 - **Proofs:** every gaents call leaves a signed proof. `gaents-verify` checks the Ed25519 signature against our published
   public key (shipped in `gaents_verify/keys.py`, never taken from the server's reply), that the proof id matches the
-  record, and, if you give them, that your own request and response are the ones it is about.
+  record and is the one you asked for, and, if you give them, that your own request and response are the ones it is about.
 - **Totals:** [`gaents.com/verify/stats.json`](https://gaents.com/verify/stats.json) publishes the ledger totals, the head
   hash (a running hash over every ledger row) and the list of signed batch roots. `gaents-verify stats` checks that the books
   balance as stated, that the batch count matches the list, that every root is well formed and listed once, and that the

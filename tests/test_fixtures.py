@@ -344,5 +344,28 @@ class Live(unittest.TestCase):
         self.assertEqual((r["checks"]["proof_id_matches_record"], r["checks"]["signature"]), (PASS, PASS))
 
 
+class TestAskedFor(unittest.TestCase):
+    """0.5.1: a genuine proof that is not the one asked for must fail (the API chooses what it sends back)."""
+    def run_id(self, target, doc):
+        import contextlib
+        import io
+        from unittest import mock
+        out = io.StringIO()
+        with mock.patch.object(cli, "fetch_json", return_value=doc), contextlib.redirect_stdout(out):
+            code = cli.main(["proof", target, PK])
+        return code, json.loads(out.getvalue())
+
+    def test_another_genuine_proof_fails(self):
+        doc = load(PROOF)
+        own = (doc.get("proof") or doc)["proof_hex"]
+        for t in (own, "https://api.gaents.com/v1/proofs/" + own + "?x=1"):
+            code, res = self.run_id(t, doc)
+            self.assertEqual((code, res["checks"]["is_the_proof_asked_for"]), (0, PASS), t)
+        for t in ("f" * 32, "https://api.gaents.com/v1/proofs/" + "f" * 32):
+            code, res = self.run_id(t, doc)
+            self.assertEqual((code, res["ok"], res["checks"]["is_the_proof_asked_for"], res["checks"]["signature"]), (1, False, FAIL, PASS), t)
+            self.assertIn(own, res["notes"]["is_the_proof_asked_for"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 [project]
 name = "gaents-verify"
-version = "0.5.0"
+version = "0.5.1"
 description = "Check that a gaents signed proof is ours and unaltered, and check the published totals"
 readme = "README.md"
 license = {text = "MIT"}

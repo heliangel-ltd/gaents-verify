@@ -58,6 +58,15 @@ def load(target, offline, default_url=None):
     return json.loads(p.read_text()), str(p)
 
 
+def asked_id(target):
+    """The proof id a target names (a bare id, or a URL ending in /proofs/<id>); None for a file: it says itself what it is."""
+    t = str(target)
+    if t.startswith(("http://", "https://")):
+        last = t.split("?", 1)[0].split("#", 1)[0].rstrip("/").rsplit("/", 2)
+        return last[2] if len(last) == 3 and last[1] == "proofs" and PROOF_ID.fullmatch(last[2]) else None
+    return t if PROOF_ID.fullmatch(t) and not pathlib.Path(t).exists() else None
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] not in COMMANDS and not argv[0].startswith("-"):
@@ -89,6 +98,15 @@ def main(argv=None):
             inp = json.loads(pathlib.Path(a.input).read_text()) if a.input else None
             out = pathlib.Path(a.output).read_bytes() if a.output else None
             res = records.verify_proof(doc, ks, inp, out, extra.get("batch"), extra.get("merkle_path"), st)
+            asked = asked_id(a.target)
+            if asked:           # the API could answer with another receipt, however genuine: that is not the one you asked about
+                got = (doc.get("proof") or doc) if isinstance(doc, dict) else {}
+                got = got.get("proof_hex") if isinstance(got, dict) else None
+                same = got == asked
+                res["checks"] = {"is_the_proof_asked_for": records.PASS if same else records.FAIL, **res["checks"]}
+                if not same:
+                    res["ok"] = False
+                    res.setdefault("notes", {})["is_the_proof_asked_for"] = f"asked for {asked}, got {got}"
             res.update(source=source, stats_source=st_source,
                        key_source="argument" if a.pubkey else "published keys in this package")
         elif a.command == "stats":
