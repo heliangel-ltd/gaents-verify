@@ -13,6 +13,7 @@ from gaents_verify import cli, ledger, records, stats
 from gaents_verify.records import FAIL, OPEN, PASS
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import make_fixtures  # noqa: E402
 from make_fixtures import TEST_PUBKEY  # noqa: E402
 
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
@@ -139,6 +140,28 @@ class Batch(unittest.TestCase):
         b = load(BATCH)                                   # a path for another member of the same batch
         self.assertFalse(records.verify_proof(load(BATCHED), KEYS, merkle_path=b["merkle_path"])["ok"])
 
+    def test_batch_without_a_path_is_still_checked(self):
+        d = load(BATCHED)
+        d["merkle_path"] = None
+        r = records.verify_proof(d, KEYS, stats=load(STATS))
+        self.assertEqual([r["checks"][k] for k in ("in_signed_batch", "batch_signature", "batch_root_published")], [OPEN, PASS, PASS])
+        self.assertIn("without its merkle_path", r["notes"]["in_signed_batch"])
+        d["batch"]["n_proofs"] += 1
+        r = records.verify_proof(d, KEYS)
+        self.assertEqual((r["checks"]["batch_signature"], r["ok"]), (FAIL, False))
+
+    def test_published_entry_without_its_root_fails(self):
+        st, bid = load(STATS), load(BATCH)["batch"]["batch_hex"]
+        for r_ in st["batches"]["roots"]:
+            if r_["batch_hex"] == bid:
+                del r_["root"]
+        self.assertEqual(records.verify_proof(load(BATCHED), KEYS, stats=st)["checks"]["batch_root_published"], FAIL)
+        d = load(BATCHED)
+        del d["batch"]["merkle_root"]                                # nothing on both sides is not a match
+        self.assertEqual(records.verify_proof(d, KEYS, stats=st)["checks"]["batch_root_published"], FAIL)
+        d["batch"]["batch_hex"] = [bid]
+        self.assertEqual(records.verify_proof(d, KEYS, stats=load(STATS))["checks"]["batch_root_published"], FAIL)
+
     def test_root_not_published(self):
         st = load(STATS)
         st["batches"]["roots"] = [r for r in st["batches"]["roots"] if r["batch_hex"] != load(BATCH)["batch"]["batch_hex"]]
@@ -185,6 +208,35 @@ class Stats(unittest.TestCase):
         st["batches"]["roots"].append(dict(st["batches"]["roots"][0]))   # listed twice
         st["batches"]["count"] += 1
         self.assertEqual(stats.verify_stats(st, KEYS)["checks"]["batch_roots_well_formed"], FAIL)
+
+    def test_wrong_json_types_fail(self):
+        for path, value, check in ((("stats", "unbalanced_txns"), False, "books_balance"),
+                                   (("stats", "ledger_sum_micro_usd"), 0.0, "books_balance"),
+                                   (("batches", "count"), 4.0, "batch_count_matches_roots")):
+            with self.subTest(field=path[-1]):
+                st = load(STATS)
+                st[path[0]][path[1]] = value
+                self.assertEqual(stats.verify_stats(st, KEYS)["checks"][check], FAIL)
+        for bad in (["ab"], {"a": 1}, None, 5):
+            with self.subTest(batch_hex=bad):
+                st = load(STATS)
+                st["batches"]["roots"][0]["batch_hex"] = bad
+                self.assertEqual(stats.verify_stats(st, KEYS)["checks"]["batch_roots_well_formed"], FAIL)
+
+    def test_no_roots_listed_is_open(self):
+        st = load(STATS)
+        st["batches"].update(roots=[], count=0)
+        self.assertEqual(stats.verify_stats(st, KEYS)["checks"]["batch_roots_well_formed"], OPEN)
+
+    def test_unsigned_roots_are_not_reported_as_verified(self):
+        b, st = load(BATCH)["batch"], load(STATS)
+        entry = make_fixtures.sign({"batch_hex": b["batch_hex"], "root": b["merkle_root"]})
+        st["batches"]["roots"][1] = entry                                # one signed, three unsigned
+        r = stats.verify_stats(st, KEYS)
+        self.assertEqual(r["checks"]["batch_root_signatures"], OPEN)
+        self.assertIn("1 of 1 signed entries verify; 3 unsigned", r["notes"]["batch_root_signatures"])
+        st["batches"].update(roots=[entry], count=1)                     # every entry signed
+        self.assertEqual(stats.verify_stats(st, KEYS)["checks"]["batch_root_signatures"], PASS)
 
     def test_signed_root_entries_are_checked_when_present(self):
         st = load(STATS)
@@ -234,6 +286,25 @@ class Export(unittest.TestCase):
         d = copy.deepcopy(doc)
         d["ledger"].insert(2, dict(d["ledger"][2]))
         self.assertFalse(ledger.verify_export(d)["ok"])
+
+
+    def test_totals_that_are_not_stated_are_open_not_pass(self):
+        doc, full = load(EXPORT), load(STATS)["stats"]
+        self.assertEqual(ledger.verify_export(doc, load(STATS))["checks"]["published_totals_match"], PASS)
+        for missing in full:
+            with self.subTest(missing=missing):
+                r = ledger.verify_export(doc, {k: v for k, v in full.items() if k != missing})
+                self.assertEqual(r["checks"]["published_totals_match"], OPEN)
+                self.assertIn(missing, r["notes"]["published_totals_match"])
+        self.assertEqual(ledger.verify_export(doc, {})["checks"]["published_totals_match"], OPEN)
+        self.assertEqual(ledger.verify_export(doc, {"txns": 4})["checks"]["published_totals_match"], FAIL)
+        for totals, want in (({}, OPEN), ({"rows": 6}, OPEN), ({"rows": 7}, FAIL), (doc["totals"], PASS)):
+            with self.subTest(totals=totals):
+                self.assertEqual(ledger.verify_export({**doc, "totals": totals})["checks"]["stated_totals_match"], want)
+
+    def test_an_export_with_no_rows_proves_no_balance(self):
+        r = ledger.verify_export({"chain_tag": "t", "ledger": []})
+        self.assertEqual((r["checks"]["every_txn_balances"], r["checks"]["ledger_total_is_zero"]), (OPEN, OPEN))
 
 
 class Offline(unittest.TestCase):

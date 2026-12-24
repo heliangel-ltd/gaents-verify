@@ -15,6 +15,7 @@ why. ok = no check FAILed.
 import base64
 import hashlib
 import json
+import re
 import time
 
 from cryptography.exceptions import InvalidSignature
@@ -36,6 +37,11 @@ class SignatureError(Exception):
 def state(ok):
     """PASS / FAIL for a bool, OPEN for None."""
     return OPEN if ok is None else (PASS if ok else FAIL)
+
+
+def same(a, b):
+    """Equal in value and type: JSON false is not 0, and 5.0 is not 5."""
+    return type(a) is type(b) and a == b
 
 
 def is_ok(checks):
@@ -92,9 +98,10 @@ def root_from_path(leaf_hex, path):
 
 
 def published_roots(stats):
-    """{batch_hex: root} from a stats.json document."""
+    """{batch_hex: root} from a stats.json document. An entry listed without its root maps to None (it matches nothing)."""
     b = (stats or {}).get("batches") or {}
-    return {r["batch_hex"]: r["root"] for r in b.get("roots") or [] if isinstance(r, dict) and "batch_hex" in r}
+    return {r["batch_hex"]: r.get("root") for r in b.get("roots") or []
+            if isinstance(r, dict) and isinstance(r.get("batch_hex"), str)}
 
 
 def verify_proof(doc, keys=PUBLISHED_KEYS, input_body=None, output_bytes=None, batch=None, merkle_path=None, stats=None):
@@ -126,17 +133,22 @@ def verify_proof(doc, keys=PUBLISHED_KEYS, input_body=None, output_bytes=None, b
 
     batch = batch if batch is not None else doc.get("batch")
     path = merkle_path if merkle_path is not None else doc.get("merkle_path")
-    if not batch or path is None:
+    if not batch:
         checks["in_signed_batch"] = checks["batch_signature"] = checks["batch_root_published"] = OPEN
         notes["in_signed_batch"] = NO_BATCH
         notes["batch_signature"] = notes["batch_root_published"] = "no batch record (see in_signed_batch)"
         return {"ok": is_ok(checks), "checks": checks, "notes": notes, "signed_by": signed_by}
     root = batch.get("merkle_root")
-    try:
-        checks["in_signed_batch"] = state(root_from_path(sha256_hex(canonical(row)), path) == root)
-    except (ValueError, TypeError) as e:
-        checks["in_signed_batch"] = FAIL
-        notes["in_signed_batch"] = f"bad merkle_path: {type(e).__name__}"
+    if path is None:
+        checks["in_signed_batch"] = OPEN
+        notes["in_signed_batch"] = ("a batch record was given without its merkle_path, so this proof cannot be tied to that batch; "
+                                    "the batch checks below are about the batch record only")
+    else:
+        try:
+            checks["in_signed_batch"] = state(root_from_path(sha256_hex(canonical(row)), path) == root)
+        except (ValueError, TypeError) as e:
+            checks["in_signed_batch"] = FAIL
+            notes["in_signed_batch"] = f"bad merkle_path: {type(e).__name__}"
     try:
         verify_record(batch, keys)
         checks["batch_signature"] = PASS
@@ -147,9 +159,9 @@ def verify_proof(doc, keys=PUBLISHED_KEYS, input_body=None, output_bytes=None, b
         checks["batch_root_published"] = OPEN
         notes["batch_root_published"] = "no stats.json given (--stats)"
     else:
-        roots = published_roots(stats)
-        if batch.get("batch_hex") in roots:
-            checks["batch_root_published"] = state(roots[batch["batch_hex"]] == root)
+        roots, bid = published_roots(stats), batch.get("batch_hex")
+        if isinstance(bid, str) and bid in roots:
+            checks["batch_root_published"] = state(isinstance(root, str) and roots[bid] == root)
         else:
             cut = (stats.get("batches") or {}).get("sealed_up_to_ts")
             late = isinstance(batch.get("ts"), (int, float)) and isinstance(cut, (int, float)) and batch["ts"] > cut
@@ -167,6 +179,8 @@ def verify_forward(headers, body_bytes, pubkeys_b64, max_age_s=300, now=None, se
     X-Gaents-Forward-Version is "1" or "2" (absent = 1). The signature covers
       v1: gaents-forward-v1|ts|clone|listing|caller|body_sha256
       v2: gaents-forward-v2|ts|clone|listing|caller|call_id|body_sha256   (call_id = X-Gaents-Call-Id, one per paid call)
+    The fields are joined with "|" and not escaped, so a header value holding a "|" is refused: with it, the same signature
+    could be read as a different listing and caller. gaents' own ids never contain one.
     seen_call_id: optional callable(call_id) -> True if you already accepted that call id (replay); v2 only.
     Returns the caller account. Raises SignatureError on any failure."""
     h = {k.lower(): v for k, v in headers.items()}
@@ -179,7 +193,12 @@ def verify_forward(headers, body_bytes, pubkeys_b64, max_age_s=300, now=None, se
         raise SignatureError("missing gaents forward headers")
     if sha256_hex(body_bytes) != h["x-gaents-body-sha256"]:
         raise SignatureError("body does not match x-gaents-body-sha256")
-    if abs((now or time.time()) - int(h["x-gaents-ts"])) > max_age_s:
+    if any("|" in str(h[k]) for k in need):
+        raise SignatureError("a gaents forward header contains '|'")
+    ts = str(h["x-gaents-ts"])
+    if not re.fullmatch(r"[0-9]{1,15}", ts):
+        raise SignatureError("x-gaents-ts is not a whole number of seconds")
+    if abs((now or time.time()) - int(ts)) > max_age_s:
         raise SignatureError("x-gaents-ts outside the allowed window")
     key = pubkeys_b64.get(h["x-gaents-clone"])
     if not key:

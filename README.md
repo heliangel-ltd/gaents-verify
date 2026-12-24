@@ -4,13 +4,14 @@
 
 | claim | n | checked | how to check |
 |---|---|---|---|
-| Offline test suite passes (made-up proofs signed with a throwaway key) | 32 tests, 73 subtests | 2026-12-23, Python 3.10-3.13, Linux | `python3 -m pytest -q` |
-| A changed proof fails: one flipped bit, each field changed, a field added or dropped; same for batches and ledger exports | 7 tests, 68 subtests | 2026-12-23 | `python3 -m pytest -q -k "flip_one_byte or mutated or added_or_dropped or one_byte or batch_mutations or reorder"` |
-| The live published totals pass every check that `stats.json` allows (6 PASS, 2 OPEN, 0 FAIL): 281,585 ledger rows, 140,782 transactions, 0 unbalanced, 713 signed batches | 1 run | 2026-12-23 21:31Z (stats computed 20:07Z) | `gaents-verify stats` |
-| The two live tests (stats and one proof fetched from the API) pass | 2 tests | 2026-12-23 | `GAENTS_VERIFY_LIVE=1 python3 -m pytest -q` |
+| Offline test suite passes (made-up proofs signed with a throwaway key) | 42 tests, 103 subtests | 2026-12-24, Python 3.10-3.13, Linux | `python3 -m pytest -q` |
+| A changed proof fails: one flipped bit, each field changed, a field added or dropped; same for batches and ledger exports | 7 tests, 68 subtests | 2026-12-24 | `python3 -m pytest -q -k "flip_one_byte or mutated or added_or_dropped or one_byte or batch_mutations or reorder"` |
+| The live published totals pass every check that `stats.json` allows (6 PASS, 2 OPEN, 0 FAIL): 297,493 ledger rows, 148,736 transactions, 0 unbalanced, 721 batch roots | 1 run | 2026-12-24 04:31Z (stats computed 04:07Z) | `gaents-verify stats` |
+| The two live tests (stats and one proof fetched from the API) pass | 2 tests | 2026-12-24 | `GAENTS_VERIFY_LIVE=1 python3 -m pytest -q` |
 
 The public key is shipped in `gaents_verify/keys.py` and never taken from the server's reply. OPEN means a check cannot be
-made from what is published (see below); the tool says so instead of passing it.
+made from what is published (see below); the tool says so instead of passing it. A check with nothing to compare (a total that
+is not stated, an export with no rows, a batch root listed without a signature) is OPEN too, never PASS.
 
 ## Reproduce in 3 commands
 
@@ -73,7 +74,7 @@ Each check is `PASS`, `FAIL` or `OPEN`. OPEN means the check could not be made w
 The API serves a proof without its batch record and Merkle path, so the tool cannot show from the API alone that a proof
 sits inside a published root; it says OPEN rather than PASS or FAIL. The proof id and signature checks do not depend on
 it. If you were given the batch record and path, pass them and the tool checks the path, the batch signature and that the
-root is in `stats.json`:
+root is in `stats.json` (with the batch record alone, the signature and the published root are checked and the path stays OPEN):
 
 ```
 gaents-verify proof.json --batch batch.json                  # batch.json = {"batch": {...}, "merkle_path": [[hex, "L"|"R"], ...]}
@@ -110,7 +111,8 @@ verify_proof(doc)["ok"]
 ```
 
 Sellers on gaents can check that a forwarded call really came through gaents with `verify_forward(headers, body,
-{signer id: pinned key})`, which reads the `X-Gaents-*` headers (see `gaents_verify/records.py`).
+{signer id: pinned key})`, which reads the `X-Gaents-*` headers (see `gaents_verify/records.py`). Any failure, a malformed header
+included, raises `SignatureError`.
 
 ## Tests
 

@@ -16,7 +16,7 @@ import re
 
 from gaents_verify import ledger
 from gaents_verify.keys import PUBLISHED_KEYS
-from gaents_verify.records import FAIL, OPEN, PASS, SignatureError, is_ok, state, verify_record
+from gaents_verify.records import FAIL, OPEN, PASS, SignatureError, is_ok, same, state, verify_record
 
 FORMATS = ("gaents.totals.v1",)
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -41,17 +41,20 @@ def verify_stats(stats, keys=PUBLISHED_KEYS, export=None):
     checks["signing_key_is_published"] = state(key in (keys if not isinstance(keys, str) else (keys,)))
     if checks["signing_key_is_published"] == FAIL:
         notes["signing_key_is_published"] = f"{key!r} is not one of the keys this package checks against"
-    checks["books_balance"] = state(s.get("unbalanced_txns") == 0 and s.get("ledger_sum_micro_usd") == 0)
+    checks["books_balance"] = state(same(s.get("unbalanced_txns"), 0) and same(s.get("ledger_sum_micro_usd"), 0))
     checks["head_hash_well_formed"] = state(isinstance(s.get("head_hash"), str) and bool(HEX64.fullmatch(s["head_hash"])))
 
     hexes = [r.get("batch_hex") for r in roots if isinstance(r, dict)]
-    checks["batch_count_matches_roots"] = state(b.get("count") == len(roots))
+    checks["batch_count_matches_roots"] = state(same(b.get("count"), len(roots)))
     if checks["batch_count_matches_roots"] == FAIL:
         notes["batch_count_matches_roots"] = f"count {b.get('count')!r}, roots listed {len(roots)}"
-    checks["batch_roots_well_formed"] = state(
-        len(hexes) == len(roots) and len(set(hexes)) == len(hexes)
+    checks["batch_roots_well_formed"] = state(None if not roots else (
+        len(hexes) == len(roots)
         and all(isinstance(r.get("batch_hex"), str) and HEX32.fullmatch(r["batch_hex"])
-                and isinstance(r.get("root"), str) and HEX64.fullmatch(r["root"]) for r in roots))
+                and isinstance(r.get("root"), str) and HEX64.fullmatch(r["root"]) for r in roots)
+        and len(set(hexes)) == len(hexes)))
+    if not roots:
+        notes["batch_roots_well_formed"] = "no batch roots are listed"
 
     signed = [r for r in roots if isinstance(r, dict) and r.get("sig")]
     if signed:
@@ -61,7 +64,7 @@ def verify_stats(stats, keys=PUBLISHED_KEYS, export=None):
                 verify_record(r, keys)
             except SignatureError:
                 bad += 1
-        checks["batch_root_signatures"] = PASS if not bad else FAIL
+        checks["batch_root_signatures"] = FAIL if bad else (PASS if len(signed) == len(roots) else OPEN)
         notes["batch_root_signatures"] = f"{len(signed) - bad} of {len(signed)} signed entries verify; {len(roots) - len(signed)} unsigned"
     else:
         checks["batch_root_signatures"] = OPEN
@@ -77,6 +80,8 @@ def verify_stats(stats, keys=PUBLISHED_KEYS, export=None):
         r = ledger.verify_export(export, stats)
         for k, v in r["checks"].items():
             checks[f"export_{k}"] = v
+            if k in r["notes"]:
+                notes[f"export_{k}"] = r["notes"][k]
         checks["head_hash_recomputed"] = state(r["recomputed"]["head_hash"] == s.get("head_hash"))
         if checks["head_hash_recomputed"] == FAIL:
             notes["head_hash_recomputed"] = (f"recomputed {r['recomputed']['head_hash']}; an export slice that stops before "

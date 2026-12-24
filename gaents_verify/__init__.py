@@ -1,5 +1,5 @@
 """gaents-verify: check that a gaents proof is ours and unaltered, and check the published totals."""
-__version__ = "0.4.1"
+__version__ = "0.5.0"
 
 from gaents_verify.keys import PUBLISHED_KEYS  # noqa: F401,E402
 from gaents_verify.ledger import verify_export  # noqa: F401,E402

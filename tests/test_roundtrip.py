@@ -58,6 +58,22 @@ class Signed(unittest.TestCase):
         with self.assertRaises(records.SignatureError):
             records.verify_forward(h, b'{"question": "y"}', {"c1": self.pub})
 
+    def test_forward_bad_ts_is_a_signature_error(self):
+        body = b"{}"
+        for ts in ("12.5", "abc", "1_000", " 12", "-5", "9" * 5000, "\u00b2"):
+            with self.subTest(ts=ts[:10]), self.assertRaises(records.SignatureError):
+                records.verify_forward(self.fwd_v2(body, "q_a", ts), body, {"c1": self.pub})
+
+    def test_forward_separator_in_a_header_is_refused(self):
+        body, ts = b"{}", str(int(time.time()))
+        sha = hashlib.sha256(body).hexdigest()
+        sig = b64(self.k.sign("|".join(["gaents-forward-v1", ts, "c1", "abcd|evil", "bob", sha]).encode()))
+        for listing, caller in (("abcd", "evil|bob"), ("abcd|evil", "bob")):    # the same signed bytes, read two ways
+            h = {"X-Gaents-Ts": ts, "X-Gaents-Clone": "c1", "X-Gaents-Listing": listing, "X-Gaents-Caller": caller,
+                 "X-Gaents-Body-Sha256": sha, "X-Gaents-Sig": sig}
+            with self.subTest(caller=caller), self.assertRaises(records.SignatureError):
+                records.verify_forward(h, body, {"c1": self.pub})
+
     def fwd_v2(self, body, call_id, ts):
         sha = hashlib.sha256(body).hexdigest()
         msg = "|".join(["gaents-forward-v2", ts, "c1", "abcd", "acct1", call_id, sha]).encode()
@@ -112,6 +128,13 @@ class FullLedger(unittest.TestCase):
         self.assertEqual(r["checks"]["head_hash_matches_chain"], "PASS")
         self.assertEqual(r["checks"]["every_txn_balances"], "FAIL")
         self.assertFalse(r["ok"])
+
+    def test_non_integer_amounts_fail(self):
+        for a, b in ((1.9, -1), (True, -1), ("5", "-5"), (5.0, -5.0), (None, 0)):
+            with self.subTest(a=a, b=b):
+                r = ledger.verify_export(self.export([{"txn_id": "t1", "delta_micro": a}, {"txn_id": "t1", "delta_micro": b}]))
+                self.assertEqual((r["checks"]["every_txn_balances"], r["checks"]["ledger_total_is_zero"]), ("FAIL", "FAIL"))
+                self.assertIn("not an integer", r["notes"]["every_txn_balances"])
 
     def test_slice_of_a_full_export(self):
         doc = self.export(self.ROWS)
